@@ -101,22 +101,22 @@
       {
         "note": 36,
         "vel": 100,
-        "file": "drum_kick.wav"
+        "file": "drum_kick.mp3"
       },
       {
         "note": 38,
         "vel": 100,
-        "file": "drum_snare.wav"
+        "file": "drum_snare.mp3"
       },
       {
         "note": 42,
         "vel": 100,
-        "file": "drum_hihat.wav"
+        "file": "drum_hihat.mp3"
       },
       {
         "note": 49,
         "vel": 100,
-        "file": "drum_crash.wav"
+        "file": "drum_crash.mp3"
       }
     ],
     "bass": [
