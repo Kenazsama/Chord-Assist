@@ -1,0 +1,183 @@
+{
+  "name": "Demo (Chord Assist)",
+  "instruments": {
+    "piano": [
+      {
+        "note": "C2",
+        "file": "piano_C2.mp3"
+      },
+      {
+        "note": "E2",
+        "file": "piano_E2.mp3"
+      },
+      {
+        "note": "G2",
+        "file": "piano_G2.mp3"
+      },
+      {
+        "note": "C3",
+        "file": "piano_C3.mp3"
+      },
+      {
+        "note": "E3",
+        "file": "piano_E3.mp3"
+      },
+      {
+        "note": "G3",
+        "file": "piano_G3.mp3"
+      },
+      {
+        "note": "C4",
+        "file": "piano_C4.mp3"
+      },
+      {
+        "note": "E4",
+        "file": "piano_E4.wmp3"
+      },
+      {
+        "note": "G4",
+        "file": "piano_G4.mp3"
+      },
+      {
+        "note": "C5",
+        "file": "piano_C5.mp3"
+      },
+      {
+        "note": "E5",
+        "file": "piano_E5.mp3"
+      },
+      {
+        "note": "G5",
+        "file": "piano_G5.mp3"
+      },
+      {
+        "note": "C6",
+        "file": "piano_C6.mp3"
+      }
+    ],
+    "guitar": [
+      {
+        "note": "E2",
+        "file": "guitar_E2.wav"
+      },
+      {
+        "note": "G2",
+        "file": "guitar_G2.wav"
+      },
+      {
+        "note": "C3",
+        "file": "guitar_C3.wav"
+      },
+      {
+        "note": "E3",
+        "file": "guitar_E3.wav"
+      },
+      {
+        "note": "G3",
+        "file": "guitar_G3.wav"
+      },
+      {
+        "note": "C4",
+        "file": "guitar_C4.wav"
+      },
+      {
+        "note": "E4",
+        "file": "guitar_E4.wav"
+      },
+      {
+        "note": "G4",
+        "file": "guitar_G4.wav"
+      },
+      {
+        "note": "C5",
+        "file": "guitar_C5.wav"
+      },
+      {
+        "note": "E5",
+        "file": "guitar_E5.wav"
+      }
+    ],
+    "drums": [
+      {
+        "note": 36,
+        "vel": 100,
+        "file": "drum_kick.wav"
+      },
+      {
+        "note": 38,
+        "vel": 100,
+        "file": "drum_snare.wav"
+      },
+      {
+        "note": 42,
+        "vel": 100,
+        "file": "drum_hihat.wav"
+      },
+      {
+        "note": 49,
+        "vel": 100,
+        "file": "drum_crash.wav"
+      }
+    ],
+    "bass": [
+      {
+        "note": "C1",
+        "file": "bass_C1.mp3"
+      },
+      {
+        "note": "E1",
+        "file": "bass_E1.mp3"
+      },
+      {
+        "note": "G1",
+        "file": "bass_G1.mp3"
+      },
+      {
+        "note": "C2",
+        "file": "bass_C2.mp3"
+      },
+      {
+        "note": "E2",
+        "file": "bass_E2.mp3"
+      },
+      {
+        "note": "G2",
+        "file": "bass_G2.mp3"
+      },
+      {
+        "note": "C3",
+        "file": "bass_C3.mp3"
+      }
+    ],
+    "lead": [
+      {
+        "note": "C4",
+        "file": "lead_C4.wav"
+      },
+      {
+        "note": "E4",
+        "file": "lead_E4.wav"
+      },
+      {
+        "note": "G4",
+        "file": "lead_G4.wav"
+      },
+      {
+        "note": "C5",
+        "file": "lead_C5.wav"
+      },
+      {
+        "note": "E5",
+        "file": "lead_E5.wav"
+      },
+      {
+        "note": "G5",
+        "file": "lead_G5.wav"
+      },
+      {
+        "note": "C6",
+        "file": "lead_C6.wav"
+      }
+    ]
+  }
+}
