@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chord Assist — arma, escucha y encadena acordes</title>
+<meta name="description" content="Chord Assist: elige notas en el piano o el diapasón, o arma el acorde por tónica y tipo. Cifrado americano, escalas compatibles, secuencia editable, MIDI y exportación.">
+<meta name="theme-color" content="#08090d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="icon.svg" alt="">
+      </span>
+      <span class="brand-text">Chord Assist</span>
+      <span id="appVer" class="ver-badge">v—</span>
+    </div>
+
+    <div class="topbar-right">
+      <button id="flatBtn" class="chip-btn" title="Sostenidos / bemoles">♯ / ♭</button>
+      <div class="lang-switch" role="group" aria-label="Language / Idioma">
+        <button type="button" class="lang-btn is-active" data-lang="es">ES</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <button id="donateBtn" class="chip-btn" data-i18n="header.donate">Comprar Pro</button>
+      <span id="midiPill" class="pill-status" data-on="false">MIDI apagado</span>
+    </div>
+  </header>
+
+  <nav class="card-nav" id="cardNav" aria-label="Tarjetas"></nav>
+
+  <div class="cmd-nav" id="cmdNav" role="toolbar" aria-label="Comandos">
+    <button id="cmdChord" class="cmd-btn" data-i18n="cmd.chord">▶ Acorde</button>
+    <button id="cmdSeq" class="cmd-btn" data-i18n="cmd.seq">▶ Secuencia</button>
+    <button id="cmdLoop" class="cmd-btn" aria-pressed="false" data-i18n="cmd.loop">Loop acorde</button>
+    <button id="cmdA" class="cmd-btn" data-i18n="cmd.a">A</button>
+    <button id="cmdB" class="cmd-btn" data-i18n="cmd.b">B</button>
+    <button id="cmdStop" class="cmd-btn" data-i18n="cmd.stop">■ Detener</button>
+    <label class="cmd-sel">
+      <span data-i18n="cmd.mmcPlay">MMC ▶</span>
+      <select id="mmcPlayOn">
+        <option value="off">Off</option>
+        <option value="chord">Acorde</option>
+        <option value="seq">Secuencia</option>
+        <option value="both" selected>Ambos</option>
+      </select>
+    </label>
+    <label class="cmd-sel">
+      <span data-i18n="cmd.mmcRec">MMC ●</span>
+      <select id="mmcRecOn">
+        <option value="off" selected>Off</option>
+        <option value="chord">Acorde</option>
+        <option value="seq">Secuencia</option>
+        <option value="both">Ambos</option>
+      </select>
+    </label>
+    <label class="cmd-sel">
+      <span data-i18n="cmd.mmcOffset">Comp.</span>
+      <input id="mmcOffset" type="number" step="5" value="-60" title="ms">
+    </label>
+    <span id="cmdInfo" class="cmd-info"></span>
+  </div>
+
+  <main>
+    <section class="workspace">
+
+      <div class="card timeline-card" data-card="timeline">
+        <div class="tl-head">
+          <h2 data-i18n="tl.title">Línea de tiempo</h2>
+          <span id="tlInfo" class="tl-info"></span>
+        </div>
+        <div id="timeline" class="timeline-wrap" hidden></div>
+        <div class="tl-audio">
+          <input type="file" id="audioFile" accept="audio/*" hidden>
+          <button id="audioLoad" class="ghost-btn sm" data-i18n="audio.load">Cargar audio</button>
+          <span id="audioName" class="tl-audio-name" data-i18n="audio.none">Sin pista</span>
+          <label class="tl-audio-field">
+            <span data-i18n="audio.offset">Inicio (s)</span>
+            <input id="audioOffset" type="number" step="0.01" value="0">
+          </label>
+          <label class="tl-audio-field">
+            <span data-i18n="audio.vol">Volumen</span>
+            <input id="audioVol" type="range" min="0" max="100" value="80">
+          </label>
+          <button id="audioMute" class="ghost-btn sm" aria-pressed="false" data-i18n="audio.mute">Mudo</button>
+          <button id="audioBoost" class="ghost-btn sm" aria-pressed="false" data-i18n="audio.boost">+20 dB</button>
+          <button id="audioClear" class="ghost-btn sm" data-i18n="audio.clear" hidden>Quitar</button>
+          <span id="audioHint" class="tl-audio-hint" hidden></span>
+          <p id="audioLock" class="paste-lock" data-i18n="audio.locked" hidden>
+            La pista de audio es una función Pro.
+          </p>
+        </div>
+
+        <div class="tl-actions">
+          <button id="tlPlay" class="add-btn sm" aria-pressed="false">
+            <span data-i18n="tl.play">Tocar</span>
+          </button>
+          <button id="tlHome" class="ghost-btn sm">
+            <span data-i18n="tl.home">Inicio</span>
+          </button>
+        </div>
+        <p id="tlEmpty" class="tl-empty" data-i18n="tl.empty">Agregá acordes para ver la línea de tiempo.</p>
+      </div>
+
+      <div class="shortcut-bar">
+        <span><kbd data-i18n="key.space">Espacio</kbd> <span data-i18n="sc.listen">Escuchar</span></span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="sc.transpose">Transponer</span></span>
+        <span><kbd>P</kbd> <span data-i18n="sc.sequence">Secuencia</span></span>
+        <span><kbd data-i18n="key.esc">Esc</kbd> <span data-i18n="sc.stop">Detener</span></span>
+      </div>
+
+      <div class="card picker-card" data-card="picker">
+        <div class="picker-grid">
+          <label class="field">
+            <span data-i18n="picker.root">Tónica</span>
+            <select id="rootSel"></select>
+          </label>
+          <label class="field">
+            <span data-i18n="picker.type">Tipo de acorde</span>
+            <select id="typeSel"></select>
+          </label>
+        </div>
+        <div class="cg-bar">
+          <button id="cgToggle" class="ghost-btn sm" aria-expanded="false" data-i18n="picker.gridShow">Mostrar cuadrícula</button>
+        </div>
+        <div id="cgWrap" class="cg-wrap" hidden>
+          <div id="chordGrid" class="cg-grid"></div>
+        </div>
+        <div class="picker-add">
+          <button id="pickerAdd" class="add-btn sm-plus" data-i18n-title="chord.add" aria-label="Agregar acorde">＋</button>
+        </div>
+        <p class="picker-hint" data-i18n="picker.hint">El acorde se arma y suena automáticamente. Después puedes ajustarlo nota por nota en el piano o la guitarra.</p>
+      </div>
+
+      <div class="card inst-card" data-card="piano">
+        <div class="inst-head">
+          <h2 data-i18n="piano.title">Piano</h2>
+          <span id="pianoRange">C2 – B4</span>
+          <button id="pianoPlay" class="ghost-btn sm" data-i18n="piano.play" aria-label="Escuchar el acorde">▶</button>
+          <button id="pianoAdd" class="add-btn sm-plus" data-i18n-title="chord.add" aria-label="Agregar acorde">＋</button>
+        </div>
+        <svg id="piano" viewBox="0 0 900 134" preserveAspectRatio="xMidYMid meet" aria-label="Teclado de piano interactivo"></svg>
+      </div>
+
+      <div class="card inst-card" data-card="guitar">
+        <div class="inst-head">
+          <h2 data-i18n="guitar.title">Guitarra</h2>
+          <div class="mini-seg" id="searchMode" role="group" aria-label="Buscar acordes o escalas">
+            <button type="button" class="mini-btn is-active" data-search="scales" data-i18n="guitar.scales">Escalas</button>
+            <button type="button" class="mini-btn" data-search="arpeggios" data-i18n="guitar.arps">Arpegios</button>
+            <button type="button" class="mini-btn" data-search="free" data-i18n="guitar.free">Free</button>
+            <button type="button" class="mini-btn" data-search="roll" data-i18n="guitar.roll">Piano roll</button>
+          </div>
+          <button id="gtrLabels" class="ghost-btn sm" data-i18n="guitar.labels">Grados</button>
+          <span class="gtr-zoom-seg">
+            <button id="gtrZoomOut" class="ghost-btn sm" title="Achicar diapasones" aria-label="Achicar diapasones">−</button>
+            <button id="gtrZoomIn" class="ghost-btn sm" title="Agrandar diapasones" aria-label="Agrandar diapasones">＋</button>
+          </span>
+          <span id="guitarInfo">6 cuerdas · 19 trastes</span>
+          <button id="guitarAdd" class="add-btn sm-plus" data-i18n-title="chord.add" aria-label="Agregar acorde">＋</button>
+        </div>
+        <div class="gt-chord-block">
+          <div class="gt-chord-head">
+            <span class="gt-chord-title" data-i18n="guitar.chordView">Acorde</span>
+            <span id="guitarChordInfo" class="gt-chord-info"></span>
+            <button id="guitarChordPlay" class="ghost-btn sm" data-i18n-title="chord.play" aria-label="Escuchar el acorde">▶</button>
+          </div>
+          <div class="gt-scroll">
+            <svg id="guitarChord" viewBox="0 0 900 196" preserveAspectRatio="xMidYMid meet" aria-label="Diapasón del acorde"></svg>
+          </div>
+        </div>
+        <div class="gt-tabs-head">
+          <span class="gt-chord-title" data-i18n="guitar.views">Escalas y más</span>
+          <button id="guitarScalePlay" class="ghost-btn sm" data-i18n-title="scale.play" aria-label="Escuchar la escala">▶</button>
+        </div>
+        <div class="gt-scroll">
+          <svg id="guitar" viewBox="0 0 900 196" preserveAspectRatio="xMidYMid meet" aria-label="Diapasón de guitarra interactivo"></svg>
+        </div>
+        <div class="gt-tools">
+          <button id="strRemove" class="ghost-btn sm" data-i18n="guitar.removeString">－ Cuerda</button>
+          <button id="strAdd" class="ghost-btn sm" data-i18n="guitar.addString">＋ Cuerda</button>
+          <button id="scaleClearProbe" class="ghost-btn sm" data-i18n="scale.clearProbe" hidden>Limpiar escala</button>
+          <div class="gt-tools-right">
+            <button id="tuneDownAll" class="ghost-btn sm" data-i18n="guitar.tuneAllDown">−1 st</button>
+            <button id="tuneUpAll" class="ghost-btn sm" data-i18n="guitar.tuneAllUp">+1 st</button>
+            <button id="tuneReset" class="ghost-btn sm" data-i18n="guitar.standard">Estándar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card chord-card" data-card="chord">
+        <div class="chord-main">
+          <div class="chord-actions">
+            <button id="playBtn" class="play-btn">
+              <span id="playIcon" aria-hidden="true">▶</span>
+              <span id="playLabel" data-i18n="chord.play">Escuchar</span>
+            </button>
+            <button id="previewBtn" class="ghost-btn sm" data-i18n="chord.preview">Preview</button>
+            <button id="kbPianoBtn" class="ghost-btn sm" aria-pressed="false" title="Teclado PC: z=C s=C# x=D d=D# c=E v=F g=F# b=G h=G# n=A j=A# m=B · A = octava abajo · K = octava arriba">Keyboard Piano</button>
+            <button id="chordLoop" class="ghost-btn loop-btn" aria-pressed="false" data-i18n="chord.loop">Loop</button>
+            <button id="addBtn" class="add-btn" data-i18n="chord.add">＋ Agregar</button>
+            <button id="genSong" class="ghost-btn" data-i18n="gen.button">✨ Generar canción</button>
+            <button id="cancelEdit" class="ghost-btn" hidden data-i18n="chord.cancelEdit">Cancelar</button>
+            <button id="clearBtn" class="ghost-btn" data-i18n="chord.clear">Limpiar</button>
+          </div>
+          <div class="chord-open">
+            <div class="open-name" id="openName"></div>
+            <svg id="openChord" viewBox="0 0 160 190" role="img" aria-label="Digitación de acorde abierto"></svg>
+            <p class="open-tuning" data-i18n="open.tuning">Afinación estándar · MI 440 Hz</p>
+          </div>
+          <div class="chord-open chord-next" id="chordNextBox">
+            <div class="open-name" id="nextName"></div>
+            <svg id="nextChord" viewBox="0 0 160 190" role="img" aria-label="Siguiente acorde"></svg>
+            <p class="open-tuning" data-i18n="chord.next">next</p>
+          </div>
+          <div class="chord-id">
+            <div class="chord-name" id="chordName">Elige notas en el piano o la guitarra, o arma el acorde por tónica y tipo</div>
+            <div class="chord-symbol" id="chordSymbol">—</div>
+            <div class="chord-notes" id="chordNotes"></div>
+            <div class="chord-degrees" id="chordDegrees"></div>
+          </div>
+        </div>
+        <div class="chord-footer">
+          <label class="vol-field">
+            <span data-i18n="chord.volume">Volumen del acorde</span>
+            <input id="chordVol" type="range" min="0" max="1" step="0.01" value="1">
+          </label>
+        </div>
+      </div>
+
+      <div class="card struct-card" data-card="struct">
+        <div class="struct-head">
+          <h2 data-i18n="struct.title">Estructura</h2>
+          <div class="struct-actions">
+            <button id="structPlay" class="ghost-btn sm" data-i18n-title="struct.play">▶</button>
+            <select id="structNewName" aria-label="Sección nueva">
+              <option value="intro" data-i18n="section.intro">Intro</option>
+              <option value="verse" data-i18n="section.verse">Verso</option>
+              <option value="chorus" data-i18n="section.chorus">Estribillo</option>
+              <option value="bridge" data-i18n="section.bridge">Puente</option>
+              <option value="interlude" data-i18n="section.interlude">Interludio</option>
+              <option value="solo" data-i18n="section.solo">Solo</option>
+              <option value="outro" data-i18n="section.outro">Outro</option>
+              <option value="section" selected data-i18n="section.section">Sección</option>
+            </select>
+            <button id="structAdd" class="ghost-btn sm" data-i18n="struct.add">＋ Sección</button>
+          </div>
+        </div>
+        <div id="structBody" class="struct-body"></div>
+      </div>
+
+      <div class="card scale-card" data-card="scale">
+        <div class="scale-head">
+          <h2 class="scale-title"><span data-i18n="scale.cardTitle">Escalas, modos y arpegios</span> <span id="scaleSub" class="scale-sub"></span></h2>
+          <div class="scale-modes">
+            <button id="scaleModeChord" class="mini-btn is-active" data-i18n="scale.modeChord">sobre acorde</button>
+            <button id="scaleModeNotes" class="mini-btn" data-i18n="scale.modeNotes">con estas notas</button>
+          </div>
+        </div>
+
+        <div class="block-vol">
+          <span data-i18n="scale.volume">Volumen</span>
+          <input id="scaleVol" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Volumen de la escala" data-i18n-title="scale.volume">
+        </div>
+
+        <div class="scale-controls">
+          <select id="scaleWave" aria-label="Timbre de la escala">
+            <option value="sine" selected data-i18n="wave.sine">Sinusoidal</option>
+            <option value="triangle" data-i18n="wave.triangle">Triangular</option>
+            <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+            <option value="square" data-i18n="wave.square">Cuadrada</option>
+          </select>
+          <select id="scalePattern" aria-label="Patrón de la escala">
+            <option value="upDown" selected data-i18n="pat.upDown">Subida y bajada</option>
+            <option value="up" data-i18n="pat.up">Subida</option>
+            <option value="down" data-i18n="pat.down">Bajada</option>
+            <option value="thirds" data-i18n="pat.thirds">Terceras</option>
+            <option value="fourths" data-i18n="pat.fourths">Cuartas</option>
+            <option value="up2down1" data-i18n="pat.up2down1">Subir 2, bajar 1</option>
+            <option value="random" data-i18n="pat.random">Aleatorio</option>
+          </select>
+          <button id="scaleSeed" class="ghost-btn sm" data-i18n-title="scale.seed">↺</button>
+          <button id="scaleSpeed" class="ghost-btn sm" data-i18n-title="scale.speed">×1</button>
+          <button id="scaleOctDown" class="ghost-btn sm" data-i18n-title="scale.octDown">−8va</button>
+          <button id="scaleOctUp" class="ghost-btn sm" data-i18n-title="scale.octUp">+8va</button>
+          <span class="scale-right">
+            <button id="selClear" class="ghost-btn sm" data-i18n-title="sel.clear">×</button>
+            <button id="scaleAuto" class="ghost-btn sm" aria-pressed="false" data-i18n="scale.autoplay">Auto</button>
+            <button id="scaleLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="scale.loop">Loop</button>
+            <button id="scalePlay" class="ghost-btn" data-i18n="scale.play">▶ Escala</button>
+          </span>
+        </div>
+
+        <div id="scaleChips" class="scale-chips"></div>
+
+        <div class="scale-browser">
+          <span class="scale-browser-label" data-i18n="scale.search">Buscar</span>
+          <select id="scaleRootSel" aria-label="Tónica de la escala"></select>
+          <select id="scaleSel" aria-label="Escala"></select>
+        </div>
+        <div id="scaleNotes" class="scale-notes"></div>
+
+      </div>
+
+      <div class="card arp-card" data-card="arp">
+        <div class="scale-head">
+          <h2 class="scale-title" data-i18n="arp.title">Arpegios</h2>
+        </div>
+        <div class="block-vol">
+          <span data-i18n="volume">Volumen</span>
+          <input id="arpVol" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Volumen de arpegios">
+          <select id="arpWave" aria-label="Timbre de arpegios">
+              <option value="sine" selected data-i18n="wave.sine">Sinusoidal</option>
+              <option value="triangle" data-i18n="wave.triangle">Triangular</option>
+              <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+              <option value="square" data-i18n="wave.square">Cuadrada</option>
+          </select>
+        </div>
+        <div class="scale-controls">
+          <button id="arpOctDown" class="ghost-btn sm" data-i18n-title="arp.octDown">−8va</button>
+          <button id="arpOctUp" class="ghost-btn sm" data-i18n-title="arp.octUp">+8va</button>
+          <button id="arpSpeed" class="ghost-btn sm" data-i18n-title="arp.speed">×1</button>
+          <span class="scale-right">
+            <button id="arpAuto" class="ghost-btn sm" aria-pressed="false" data-i18n="arp.auto">Auto</button>
+            <button id="arpLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="arp.loop">Loop</button>
+            <button id="arpPlay" class="ghost-btn sm" data-i18n-title="arp.play">▶</button>
+          </span>
+        </div>
+        <div id="arpBody" class="arp-body"></div>
+      </div>
+
+      <div class="card triad-card" data-card="triad">
+        <div class="scale-head">
+          <h2 class="scale-title" data-i18n="arp.triads">Tríadas</h2>
+        </div>
+        <div class="block-vol">
+          <span data-i18n="volume">Volumen</span>
+          <input id="triadVol" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Volumen de tríadas">
+          <select id="triadWave" aria-label="Timbre de tríadas">
+              <option value="sine" selected data-i18n="wave.sine">Sinusoidal</option>
+              <option value="triangle" data-i18n="wave.triangle">Triangular</option>
+              <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+              <option value="square" data-i18n="wave.square">Cuadrada</option>
+          </select>
+        </div>
+        <div class="scale-controls">
+          <button id="triadOctDown" class="ghost-btn sm" data-i18n-title="arp.octDown">−8va</button>
+          <button id="triadOctUp" class="ghost-btn sm" data-i18n-title="arp.octUp">+8va</button>
+          <button id="triadSpeed" class="ghost-btn sm" data-i18n-title="triad.speed">×1</button>
+          <span class="scale-right">
+            <button id="triadAuto" class="ghost-btn sm" aria-pressed="false" data-i18n="arp.auto">Auto</button>
+            <button id="triadLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="arp.loop">Loop</button>
+            <button id="triadPlay" class="ghost-btn sm" data-i18n-title="triad.play">▶</button>
+          </span>
+        </div>
+        <div class="arp-triad-row">
+          <span class="arp-label" data-i18n="arp.triads">Tríadas</span>
+          <div class="triad-col">
+            <span id="arpTriads" class="arp-chips"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card free-card" data-card="free">
+        <div class="scale-head">
+          <h2 class="scale-title" data-i18n="free.title">Free</h2>
+        </div>
+        <div class="block-vol">
+          <span data-i18n="volume">Volumen</span>
+          <input id="freeVol" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Volumen de Free">
+          <select id="freeWave" aria-label="Timbre de Free">
+              <option value="sine" selected data-i18n="wave.sine">Sinusoidal</option>
+              <option value="triangle" data-i18n="wave.triangle">Triangular</option>
+              <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+              <option value="square" data-i18n="wave.square">Cuadrada</option>
+          </select>
+        </div>
+        <div class="scale-controls">
+          <button id="freeOctDown" class="ghost-btn sm" data-i18n-title="arp.octDown">−8va</button>
+          <button id="freeOctUp" class="ghost-btn sm" data-i18n-title="arp.octUp">+8va</button>
+          <span class="scale-right">
+            <button id="freeLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="free.loop">Loop</button>
+            <button id="freeClear" class="ghost-btn sm" data-i18n="free.clear">Limpiar</button>
+            <button id="freePlay" class="ghost-btn" data-i18n="free.play">▶ Escuchar</button>
+          </span>
+        </div>
+        <p class="free-hint" data-i18n="free.hint">Tocá una nota para sumarla. Cada toque alterna: punto rojo → círculo rojo → ambos → sin marca.</p>
+        <div id="freeGrid" class="free-grid"></div>
+        <div id="freeInfo" class="free-info"></div>
+      </div>
+
+      <div class="card seqarp-card" data-card="seqarp">
+        <div class="seqarp-head">
+          <h2 data-i18n="seqarp.title">Arpegiador</h2>
+          <div class="seqarp-actions">
+            <select id="seqarpCols" aria-label="Columnas">
+              <option value="16" selected>16</option>
+              <option value="32">32</option>
+            </select>
+            <input id="seqarpVol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volumen del arpegiador" data-i18n-title="seqarp.volume">
+            <button id="seqarpSpeed" class="ghost-btn sm" data-i18n-title="seqarp.speed">×1</button>
+            <button id="seqarpAuto" class="ghost-btn sm" aria-pressed="false" data-i18n="seqarp.auto">Auto</button>
+            <button id="seqarpClear" class="ghost-btn sm" data-i18n="seqarp.clear">Limpiar</button>
+            <button id="seqarpPlay" class="ghost-btn sm" data-i18n-title="seqarp.play">▶</button>
+          </div>
+        </div>
+        <div class="seqarp-body">
+          <div id="seqarpPiano" class="seqarp-piano"></div>
+          <div id="seqarpGrid" class="seqarp-grid"></div>
+        </div>
+      </div>
+
+      <div class="card bass-card" data-card="bass">
+        <div class="bass-head">
+          <h2 data-i18n="bass.title">Bajo</h2>
+          <label class="check-row check-inline">
+            <input id="bassOn" type="checkbox">
+            <span data-i18n="bass.on">Activar</span>
+          </label>
+        </div>
+        <div class="bass-controls">
+          <select id="bassWave" aria-label="Timbre del bajo">
+            <option value="triangle" data-i18n="wave.triangle" selected>Triangular</option>
+            <option value="sine" data-i18n="wave.sine">Sinusoidal</option>
+            <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+            <option value="square" data-i18n="wave.square">Cuadrada</option>
+          </select>
+          <input id="bassVol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volumen del bajo">
+          <label class="mini-field">
+            <span data-i18n="bass.figure">Figura</span>
+            <select id="bassFigure">
+              <option value="4">1/1</option>
+              <option value="2" selected>1/2</option>
+              <option value="1">1/4</option>
+              <option value="0.5">1/8</option>
+            </select>
+          </label>
+          <label class="mini-field">
+            <span data-i18n="bass.length">Duración</span>
+            <select id="bassLength">
+              <option value="4">1/1</option>
+              <option value="2">1/2</option>
+              <option value="1" selected>1/4</option>
+              <option value="0.5">1/8</option>
+            </select>
+          </label>
+          <button id="bassOctDown" class="ghost-btn sm" data-i18n-title="bass.octDown">−8va</button>
+          <button id="bassOctUp" class="ghost-btn sm" data-i18n-title="bass.octUp">+8va</button>
+        </div>
+      </div>
+
+      <div class="card drum-card" data-card="drum">
+        <div class="drum-head">
+          <h2 data-i18n="drum.title">Ritmo</h2>
+          <div class="drum-actions">
+            <input id="drumVol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volumen de la batería">
+            <button id="drumMute" class="ghost-btn sm" aria-pressed="false" data-i18n="drum.mute">Mudo</button>
+            <select id="drumLen" aria-label="Columnas">
+              <option value="8">8 pasos</option>
+              <option value="16" selected>16 pasos</option>
+              <option value="32">32 pasos</option>
+            </select>
+            <button id="drumSpeed" class="ghost-btn sm">×1</button>
+            <button id="drumPlay" class="ghost-btn sm" data-i18n-title="drum.play">▶</button>
+            <button id="drumClear" class="ghost-btn sm" data-i18n="drum.clear">Limpiar</button>
+        <button id="drumCopy" class="ghost-btn" data-i18n="drum.copy">Copiar ritmo</button>
+          </div>
+        </div>
+        <div class="drum-grid" id="drumGrid"></div>
+      </div>
+
+      <div class="card sugg-card" data-card="sugg">
+        <div class="sugg-head">
+          <h2 data-i18n="sugg.title">Sugerencias</h2>
+          <div class="sugg-controls">
+            <button id="suggAuto" class="ghost-btn sm" aria-pressed="true" data-i18n="sugg.auto">Auto</button>
+            <select id="suggRoot" aria-label="Tónica de la escala"></select>
+            <select id="suggScale" aria-label="Escala de referencia"></select>
+            <select id="suggLevel" aria-label="Nivel de las sugerencias" title="Nivel de las sugerencias">
+              <option value="simple" data-i18n="sugg.level.simple">Simple</option>
+              <option value="intermediate" selected data-i18n="sugg.level.intermediate">Intermedio</option>
+              <option value="advanced" data-i18n="sugg.level.advanced">Avanzado</option>
+            </select>
+            <button id="suggAdd" class="add-btn sm-plus" data-i18n-title="chord.add" aria-label="Agregar acorde">＋</button>
+          </div>
+        </div>
+        <p id="suggScope" class="sugg-scope"></p>
+        <div id="suggRows" class="sugg-rows"></div>
+
+        <details class="harmony-analysis">
+          <summary data-i18n="an.title">Analizar la armonía</summary>
+          <p class="an-hint" data-i18n="an.hint">
+            Mira en qué escalas entran los acordes que ya escribiste, y qué acordes nuevos habilita cada una.
+          </p>
+          <label class="an-count">
+            <span data-i18n="an.from">Del</span>
+            <input id="anFrom" type="number" min="0" max="999" value="0" title="0 = desde el primero">
+            <span data-i18n="an.to">al</span>
+            <input id="anTo" type="number" min="0" max="999" value="0" title="0 = hasta el final">
+          </label>
+          <button id="anRun" class="ghost-btn sm" data-i18n="an.run">Analizar</button>
+          <div id="anOut" class="an-out"></div>
+        </details>
+      </div>
+      <div class="card escac-card" data-card="escac">
+        <div class="card-head-simple">
+          <h2 data-i18n="escac.title">Escala a Acordes</h2>
+          <span id="escacInfo" class="hint"></span>
+        </div>
+        <p class="hint" data-i18n="escac.hint">Poné notas o triadas (C E G, A C E...) y mirá qué acordes las contienen. También podés usar las notas del paso activo o de la escala elegida.</p>
+        <label class="field">
+          <span data-i18n="escac.notes">Notas</span>
+          <input id="escacNotes" type="text" placeholder="C E G A C E" autocomplete="off">
+        </label>
+        <div class="row">
+          <button id="escacFromStep" class="ghost-btn sm">Notas del paso</button>
+          <button id="escacFromScale" class="ghost-btn sm">Notas de la escala</button>
+          <button id="escacRun" class="ghost-btn sm">Sugerir acordes</button>
+          <label class="hint"><input id="escacInKey" type="checkbox" checked> Solo en la tonalidad</label>
+        </div>
+        <div id="escacOut" class="escac-out"></div>
+      </div>
+
+      <div class="card circle-card" data-card="circle">
+        <div class="circle-head">
+          <h2 data-i18n="circle.title">Círculo de quintas</h2>
+        </div>
+        <p class="circle-hint" data-i18n="circle.hint">Tocá un acorde para escucharlo; el + lo agrega a la secuencia.</p>
+        <div class="circle-duo">
+          <div class="circle-col">
+            <div class="circle-wrap">
+              <svg id="circleKeySvg" viewBox="-100 -100 200 200" aria-label="Tonalidad"></svg>
+            </div>
+            <span class="circle-cap" data-i18n="circle.capKey">Tonalidad</span>
+          </div>
+          <div class="circle-col">
+            <div class="circle-wrap">
+              <svg id="circleSvg" viewBox="-100 -100 200 200" aria-label="Acordes"></svg>
+            </div>
+            <span class="circle-cap" data-i18n="circle.capChords">Acordes</span>
+          </div>
+        </div>
+        <p id="circleKeyInfo" class="circle-key-info"></p>
+        <div id="circleDim" class="circle-dim"></div>
+        <div class="circle-foot">
+          <span id="circleSel" class="circle-sel">—</span>
+          <button id="circleAdd" class="add-btn sm-plus" data-i18n-title="circle.add" aria-label="Agregar">＋</button>
+        </div>
+      </div>
+
+      <div class="card sound-card" data-card="sound">
+        <div class="card-head-simple">
+          <h2 data-i18n="sound.title">Sonido</h2>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span data-i18n="sound.wave">Timbre</span>
+            <select id="waveform">
+              <option value="triangle" data-i18n="wave.triangle" selected>Triangular</option>
+              <option value="sine" data-i18n="wave.sine">Sinusoidal</option>
+              <option value="sawtooth" data-i18n="wave.sawtooth">Sierra</option>
+              <option value="square" data-i18n="wave.square">Cuadrada</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="sound.volume">Volumen</span>
+            <input id="volume" type="range" min="0" max="1" step="0.01" value="0.75">
+          </label>
+          <label class="field">
+            <span data-i18n="sound.reverb">Reverb (wet)</span>
+            <input id="reverb" type="range" min="0" max="1" step="0.01" value="0.16">
+          </label>
+        </div>
+
+        <div class="adsr">
+          <label class="slider-row"><span class="slider-label" data-i18n="sound.attack">Ataque</span><input id="attack" type="range" min="0.003" max="0.6" step="0.003" value="0.012"><output id="attackOut">12 ms</output></label>
+          <label class="slider-row"><span class="slider-label" data-i18n="sound.decay">Decay</span><input id="decay" type="range" min="0.02" max="1.2" step="0.01" value="0.22"><output id="decayOut">220 ms</output></label>
+          <label class="slider-row"><span class="slider-label" data-i18n="sound.sustain">Sustain</span><input id="sustain" type="range" min="0.05" max="1" step="0.01" value="0.65"><output id="sustainOut">65%</output></label>
+          <label class="slider-row"><span class="slider-label" data-i18n="sound.release">Release</span><input id="release" type="range" min="0.05" max="2" step="0.01" value="0.42"><output id="releaseOut">420 ms</output></label>
+        </div>
+
+        <label class="slider-row">
+          <span class="slider-label" data-i18n="sound.strum">Rasgueo</span>
+          <input id="strum" type="range" min="0" max="0.12" step="0.005" value="0.025">
+          <output id="strumOut">25 ms</output>
+        </label>
+      </div>
+
+      <div class="card fx-card" id="fxCard">
+        <div class="card-head-simple">
+          <h2 data-i18n="fx.title">Efectos</h2>
+        </div>
+        <label class="field">
+          <span data-i18n="fx.layer">Elemento</span>
+          <select id="fxLayer"></select>
+        </label>
+        <div id="fxControls" class="fx-controls"></div>
+        <div class="row"><button id="fxReset" class="ghost-btn sm" data-i18n="fx.reset">Restablecer</button></div>
+      </div>
+
+      <div class="card sound-card samples-card" data-card="samples">
+        <div class="card-head-simple">
+          <h2 data-i18n="samples.title">Instrumentos</h2>
+        </div>
+        <p class="hint" data-i18n="samples.hint">Cargá el pack oficial de instrumentos (piano, guitarra, bajo, lead, batería). Archivos por nota: piano_C4.wav, guitar_C4.wav, bass_C2.wav, lead_C4.wav.</p>
+        <div class="samples-row">
+          <input type="file" id="samplePackInput" webkitdirectory multiple hidden>
+          <button id="samplePackLoad" class="ghost-btn sm" data-i18n="samples.load">Cargar carpeta</button>
+          <button id="samplePackFilesBtn" class="ghost-btn sm" data-i18n="samples.filesBtn">Cargar archivos</button>
+          <input type="file" id="samplePackFiles" accept="audio/*,.json,application/json" multiple hidden>
+          <button id="samplePackClear" class="ghost-btn sm" data-i18n="samples.clear">Quitar</button>
+          <span id="sampleStatus" class="samples-status"></span>
+        </div>
+      </div>
+
+      <div class="card input-card" data-card="input">
+        <div class="card-head-simple">
+          <h2 data-i18n="input.title">Entrada en vivo</h2>
+          <span id="inStatus" class="hint"></span>
+        </div>
+        <p class="hint" data-i18n="input.hint">Conectá tu guitarra o interfaz y procesala con la cadena de efectos del elemento elegido.</p>
+        <div class="row">
+          <label class="field"><span data-i18n="input.device">Dispositivo</span><select id="inDevice"><option value="">—</option></select></label>
+          <label class="field"><span data-i18n="input.layer">Procesar con</span><select id="inLayer"></select></label>
+          <button id="inToggle" class="ghost-btn sm">Activar</button>
+          <button id="inRefresh" class="ghost-btn sm">Actualizar</button>
+        </div>
+        <div class="row">
+          <label class="field"><span data-i18n="input.gain">Volumen de entrada</span><input id="inGain" type="range" min="0" max="2" step="0.01" value="1"></label>
+        </div>
+      </div>
+
+      <div class="card sampler-card" data-card="sampler">
+        <div class="card-head-simple">
+          <h2 data-i18n="sampler.title">Sampler</h2>
+          <span id="samplerInfo" class="sampler-info"></span>
+        </div>
+        <div class="row sampler-tabs" id="samplerTabs"></div>
+
+        <div class="sampler-top">
+          <canvas id="samplerEnv" width="640" height="150"></canvas>
+          <div class="sampler-envctrls">
+            <label class="fx-row"><span>Ataque (s)</span><input id="envA" type="range" min="0.002" max="10" step="0.01" value="0.01"><output id="envAOut"></output></label>
+            <label class="fx-row"><span>Decay (s)</span><input id="envD" type="range" min="0.005" max="10" step="0.01" value="0.15"><output id="envDOut"></output></label>
+            <label class="fx-row"><span>Sustain</span><input id="envS" type="range" min="0" max="1" step="0.01" value="0.8"><output id="envSOut"></output></label>
+            <label class="fx-row"><span>Release (s)</span><input id="envR" type="range" min="0.01" max="10" step="0.01" value="0.35"><output id="envROut"></output></label>
+            <label class="hint"><input type="checkbox" id="samplerLoop"> Loop al sostener</label>
+            <label class="fx-row"><span>Polifonía</span><input id="samplerPoly" type="number" min="1" max="64" value="8"></label>
+          </div>
+        </div>
+
+        
+
+        <div class="row">
+          <input type="file" id="samplerFiles" accept="audio/*" multiple hidden>
+          <button id="samplerLoad" class="ghost-btn sm" data-i18n="sampler.load">Cargar muestra(s)</button>
+          <button id="samplerSave" class="ghost-btn sm">Guardar instrumento</button>
+          <button id="samplerOpen" class="ghost-btn sm">Cargar instrumento</button>
+          <input type="file" id="samplerOpenFile" accept=".json" hidden>
+          <span id="samplerSel" class="hint"></span>
+        </div>
+
+        <div id="samplerKeys" class="sampler-keys"></div>
+      </div>
+
+      <div class="card midi-card" data-card="midi">
+        <div class="card-head-simple">
+          <h2><span data-i18n="midi.title">MIDI</span> <span id="midiLock" class="lock-badge" title="Bloqueado">🔒</span></h2>
+        </div>
+
+        <div class="midi-row">
+          <button id="midiEnable" class="ghost-btn" data-i18n="midi.enable">Activar MIDI</button>
+          <select id="midiOut" disabled>
+            <option value="">— sin dispositivos —</option>
+          </select>
+        </div>
+        <div class="chan-grid">
+          <label class="field"><span data-i18n="midi.chord">Acorde</span><select id="chChord"></select></label>
+          <label class="field"><span data-i18n="midi.scale">Escala</span><select id="chScale"></select></label>
+          <label class="field"><span data-i18n="midi.bass">Bajo</span><select id="chBass"></select></label>
+          <label class="field"><span data-i18n="midi.drums">Batería</span><select id="chDrum"></select></label>
+          <label class="field"><span data-i18n="midi.roll">Piano roll</span><select id="chRoll"></select></label>
+          <label class="field mmc-field">
+            <span data-i18n="midi.mmc">Sync MMC</span>
+            <input type="checkbox" id="mmcEnable">
+          </label>
+          <button id="mmcTest" class="ghost-btn sm" data-i18n="midi.test">Probar</button>
+          <label class="field mmc-field">
+            <span data-i18n="midi.web">Web Remote</span>
+            <input type="checkbox" id="webRemote">
+          </label>
+          <label class="field">
+            <span data-i18n="midi.webUrl">URL Reaper</span>
+            <input id="webRemoteUrl" type="text" value="http://127.0.0.1:8080">
+          </label>
+          <button id="webTest" class="ghost-btn sm" data-i18n="midi.test">Probar</button>
+          <span id="webStatus" class="web-status"></span>
+          <p id="tlPos" class="hint" style="margin:6px 0 0"></p>
+        </div>
+
+        <div class="midi-row midi-in-row">
+          <label class="field mmc-field">
+            <span data-i18n="midi.in">Escuchar entrada</span>
+            <input type="checkbox" id="midiInListen">
+          </label>
+          <label class="field mmc-field">
+            <span data-i18n="midi.follow">Seguir al DAW</span>
+            <input type="checkbox" id="followDaw">
+          </label>
+          <span id="midiInInfo" class="midi-in-info" data-i18n="midi.inIdle">Tocá en tu teclado o mandá notas desde el DAW</span>
+        </div>
+        <p class="status" id="midiStatus"></p>
+        <p class="locked-hint" id="midiLockedHint" data-i18n="midi.unlockHint">La salida MIDI y la exportación se desbloquean con el código de licencia.</p>
+      </div>
+    <div class="card roll-card" data-card="roll">
+        <div class="roll-head">
+          <h2 data-i18n="roll.title">Piano roll del acorde</h2>
+          <span id="rollInfo" class="roll-info"></span>
+        </div>
+        <div class="roll-tools">
+          <label class="roll-field">
+            <span data-i18n="roll.grid">Grilla</span>
+            <select id="rollGrid">
+              <option value="4">1/16</option>
+              <option value="3">1/8 tresillo</option>
+              <option value="2">1/8</option>
+              <option value="6">1/16 tresillo</option>
+              <option value="8">1/32</option>
+            </select>
+          </label>
+          <label class="roll-field">
+            <span data-i18n="roll.len">Longitud</span>
+            <select id="rollLen">
+              <option value="1">1 celda</option>
+              <option value="2">2 celdas</option>
+              <option value="3">3 celdas</option>
+              <option value="4">4 celdas</option>
+              <option value="8">8 celdas</option>
+              <option value="16">16 celdas</option>
+            </select>
+          </label>
+          <button id="rollPlay" class="add-btn sm" data-i18n="roll.play">Escuchar</button>
+          <button id="rollLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="roll.loop">Loop</button>
+          <label class="roll-field">
+            <span data-i18n="roll.vol">Volumen</span>
+            <input id="rollVol" type="range" min="0" max="100" value="80">
+          </label>
+          <span id="rollCursorInfo" class="roll-cursor-info"></span>
+          <button id="rollClear" class="ghost-btn sm" data-i18n="roll.clear">Borrar notas</button>
+        </div>
+        <div id="rollCanvas" class="roll-grid"></div>
+        <p id="rollEmpty" class="roll-empty" data-i18n="roll.empty">
+          Elegí un acorde y hacé clic en la grilla para agregar notas.
+        </p>
+        <p id="rollLock" class="paste-lock" data-i18n="roll.locked" hidden>
+          El piano roll es una función Pro.
+        </p>
+      </div>
+    </section>
+
+      <aside class="side">
+
+      <div class="card seq-card" data-card="seq">
+        <div class="seq-head">
+          <h2 data-i18n="seq.title">Secuencia</h2>
+          <div class="seq-actions">
+            <button id="seqAdd" class="add-btn sm-plus" data-i18n-title="seq.addHere">＋</button>
+            <button id="seqPlay" class="ghost-btn" data-i18n="seq.play">▶ Tocar</button>
+            <button id="seqLoop" class="ghost-btn" aria-pressed="false" data-i18n="seq.loop">Loop</button>
+            <button id="seqClear" class="ghost-btn" data-i18n="seq.clear">Limpiar</button>
+            <button id="seqRest" class="ghost-btn" data-i18n="seq.rest">Silencio</button>
+            <button id="seqCountIn" class="ghost-btn is-active" aria-pressed="true" data-i18n="seq.preroll">Pre-roll</button>
+            <button id="seqDock" class="ghost-btn" aria-pressed="false" data-i18n-title="seq.dock">→</button>
+          </div>
+        </div>
+
+        <div class="bpm-row">
+          <span class="slider-label" data-i18n="tempo">Tempo</span>
+          <input id="bpm" type="range" min="40" max="300" step="1" value="96">
+          <input id="bpmNum" class="bpm-num" type="number" min="40" max="300" step="1" value="96" aria-label="BPM">
+          <span class="bpm-unit" data-i18n="tempo.bpm">BPM</span>
+        </div>
+
+        <div class="metro-row">
+          <button id="metroBtn" class="ghost-btn sm">Metrónomo: apagado</button>
+          <button id="metroHalf" class="ghost-btn sm" aria-pressed="false">1/2 BPM</button>
+          <input id="metroVol" type="range" min="0" max="1" step="0.01" value="0.45" title="Volumen del metrónomo" aria-label="Volumen del metrónomo">
+          <button id="metroMidiBtn" class="ghost-btn sm" aria-pressed="false" data-i18n-title="metro.midi">MIDI</button>
+          <input id="metroNote" class="sm-num" type="number" min="0" max="127" step="1" value="76" disabled
+                 aria-label="Nota MIDI del metrónomo" title="Nota MIDI (0-127)">
+        </div>
+
+        <div id="steps" class="steps"></div>
+
+        <div class="step-edit" id="stepEdit" hidden>
+          <span class="step-edit-title" id="stepEditTitle">Paso 1</span>
+          <label class="step-edit-field">
+            <span data-i18n="meter.label">Compás</span>
+            <select id="stepMeter">
+              <option value="2">2/4</option>
+              <option value="3">3/4</option>
+              <option value="4">4/4</option>
+            </select>
+          </label>
+          <label class="step-edit-field">
+            <span data-i18n="step.tempo">Tempo</span>
+            <input id="stepBpm" type="number" min="40" max="300" step="1">
+          </label>
+          <label class="step-edit-field">
+            <span data-i18n="step.duration">Duración</span>
+            <select id="stepDur">
+              <option value="2">2 compases</option>
+              <option value="1">1 compás</option>
+              <option value="0.75">3/4 de compás</option>
+              <option value="0.5">1/2 compás</option>
+              <option value="0.25">1/4 de compás</option>
+            </select>
+          </label>
+          <span class="step-edit-ab">
+            <button id="stepSetA" class="ghost-btn sm" title="Marcar inicio del loop">A</button>
+            <button id="stepSetB" class="ghost-btn sm" title="Marcar fin del loop">B</button>
+            <button id="abLoop" class="ghost-btn sm" aria-pressed="false" data-i18n="ab.loop">Loop A–B</button>
+            <button id="stepPasteDrum" class="ghost-btn sm" data-i18n="step.pasteDrum">Pegar batería</button>
+          </span>
+        </div>
+
+        <div class="seq-file">
+          <span class="seq-file-name" id="seqFileName">Untitled</span>
+        </div>
+        <details class="chord-paste">
+          <summary data-i18n="paste.title">Pegar acordes de un cancionero</summary>
+          <textarea id="chordPaste" rows="3" spellcheck="false"
+            data-i18n-placeholder="paste.ph"
+            placeholder="A7 x2, D x1, F#m7 x1, Fm7 x1, A7 x1, D x1 ..."></textarea>
+          <div class="chord-paste-actions">
+            <button id="chordPasteLoad" class="add-btn sm" data-i18n="paste.load">Cargar</button>
+            <button id="chordPasteReplace" class="ghost-btn sm" data-i18n="paste.replace">Solo reemplazar acordes</button>
+            <button id="chordPasteAppend" class="ghost-btn sm" data-i18n="paste.append">Agregar al final</button>
+          </div>
+          <p id="chordPasteLock" class="paste-lock" data-i18n="paste.locked" hidden>
+            Cargar acordes desde texto es una función Pro.
+          </p>
+        </details>
+
+        <details class="chord-capture">
+          <summary data-i18n="cap.title">Captura por golpe</summary>
+          <p class="cap-hint" data-i18n="cap.hint">
+            Pegá la lista de acordes arriba, elegí tempo y compás, y golpeá C en cada cambio.
+            Al terminar, los acordes se agregan al final de la secuencia.
+          </p>
+          <div class="cap-controls">
+            <label class="cap-field">
+              <span data-i18n="step.tempo">Tempo</span>
+              <input id="capBpm" type="number" min="40" max="300" step="1" value="96">
+            </label>
+            <label class="cap-field">
+              <span data-i18n="meter.label">Compás</span>
+              <select id="capMeter">
+                <option value="2">2/4</option>
+                <option value="3">3/4</option>
+                <option value="4">4/4</option>
+              </select>
+            </label>
+            <label class="cap-field">
+              <span data-i18n="cap.res">Resolución</span>
+              <select id="capRes">
+                <option value="1">1 pulso</option>
+                <option value="2">1/2 pulso</option>
+                <option value="4">1/4 de pulso</option>
+              </select>
+            </label>
+            <button id="capStart" class="add-btn sm" data-i18n="cap.start">Empezar</button>
+            <button id="capStop" class="ghost-btn sm" data-i18n="cap.stop" disabled>Terminar</button>
+          </div>
+          <p id="capStatus" class="cap-status"></p>
+        </details>
+
+        <div class="seq-files">
+          <button id="exportBtn" class="ghost-btn sm" data-i18n="seq.save">⇩ Guardar</button>
+          <button id="importBtn" class="ghost-btn sm" data-i18n="seq.open">⇧ Abrir</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+
+
+
+
+
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-x" id="modalClose" aria-label="Cerrar">×</button>
+    <h2 id="modalTitle" data-i18n="modal.title">Chord Assist es gratis</h2>
+    <p data-i18n="modal.body">Para desbloquear la salida MIDI y la exportación de secuencias necesitas una licencia. Se paga una sola vez y queda para siempre en este navegador.</p>
+
+    <form class="unlock-form" id="unlockForm">
+      <label class="field">
+        <span data-i18n="modal.unlock">Código de donante</span>
+        <input id="unlockInput" type="text" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="submit" class="play-btn" data-i18n="modal.unlockBtn">Desbloquear</button>
+    </form>
+    <a class="play-btn buy-btn" id="buyLink" href="#" target="_blank" rel="noopener" data-i18n="modal.buy" hidden>Comprar licencia</a>
+    <p class="unlock-msg" id="unlockMsg"></p>
+    <button class="ghost-btn modal-later" id="modalLater" data-i18n="modal.close">Cerrar</button>
+  </div>
+</div>
+
+<script src="js/theory.js"></script>
+  <script src="js/harmony.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline opcional */ });
+    });
+  }
+</script>
+</body>
+</html>
