@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '2026-12-31 · b36';
+  const APP_VERSION = '2026-12-31 · b37';
 
   const T = window.Theory;
   const H = window.Harmony;
@@ -630,13 +630,14 @@
   }
 
   /* Play de acorde: una sola vez, por la capa Acorde */
-  function playChordOnce() {
+  function playChordOnce(layer) {
+    const L = layer || 'chord';
     const notes = notesSorted();
     if (!notes.length) { flash(t('msg.firstNote')); return; }
     A.ensure();
-    A.setLayerOptions('chord', { gain: state.chordVolume });
+    A.setLayerOptions(L, { gain: state.chordVolume });
     const at = A.now() + 0.03;
-    notes.forEach((m, i) => A.spawn(m, at + i * 0.012, 1.2, 0.85, 'chord'));
+    notes.forEach((m, i) => A.spawn(m, at + i * 0.012, 1.2, 0.85, L));
     if (isPro() && MIDI.enabled) {
       try { MIDI.sendNotes(notes, 1000, state.chordChannel || 1); } catch (e) { /* sin salida */ }
     }
@@ -7607,8 +7608,8 @@
       });
       updateKbPianoBtn();
     }
-    if ($('pianoPlay')) $('pianoPlay').addEventListener('click', playChordOnce);
-    if ($('guitarChordPlay')) $('guitarChordPlay').addEventListener('click', playChordOnce);
+    if ($('pianoPlay')) $('pianoPlay').addEventListener('click', () => playChordOnce('piano'));
+    if ($('guitarChordPlay')) $('guitarChordPlay').addEventListener('click', () => playChordOnce('guitar'));
     if ($('guitarScalePlay')) $('guitarScalePlay').addEventListener('click', () => playScale());
     $('addBtn').addEventListener('click', addCurrent);
     $('genSong').addEventListener('click', generateSong);
